@@ -1,0 +1,42 @@
+import numpy as np
+
+# Reproducibility
+np.random.seed(42)
+
+# Parameters
+epochs = 200
+cac = np.linspace(0.05, 0.5, epochs)
+sigma = 0.3  # noise std
+
+# Initialize states and outputs
+x = np.zeros((epochs, 3))
+y = np.zeros((epochs, 2))
+error = np.zeros(epochs)
+
+# Main FCF simulation
+for t in range(1, epochs):
+    # Task feedback (goal-directed control)
+    control = -0.1 * (x[t-1, 0] + x[t-1, 1])
+    
+    # Stochastic perturbation
+    noise = np.random.normal(0, sigma, 3)
+    
+    # Null-space compensation scaled by CAC
+    compensation = cac[t] * np.array([1, -1, 0])
+    
+    # State update
+    x[t] = x[t-1] + np.array([control, control, 0]) + noise + compensation
+    
+    # Task output and task error
+    y[t, 0] = x[t, 0] + x[t, 1]
+    y[t, 1] = x[t, 2]
+    error[t] = np.linalg.norm(y[t])
+
+# Quantitative analysis
+mean_error = np.mean(error[50:])  # exclude transient
+std_error = np.std(error[50:])
+corr = np.corrcoef(cac, error)[0, 1]
+
+print(f"Mean steady-state error: {mean_error:.3f}")
+print(f"Error variability: {std_error:.3f}")
+print(f"CAC–Error correlation: {corr:.3f}")
